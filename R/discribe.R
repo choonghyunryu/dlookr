@@ -165,11 +165,32 @@ describe.grouped_df <- function(.data, ..., statistics = NULL, quantiles = NULL,
 #' @importFrom rlang set_names
 describe_group_impl <- function(df, vars, statistics, quantiles, 
                                 all.combinations) {
+  if (utils::packageVersion("dplyr") >= "0.8.0") {
+    gdf <- attr(df, "groups")
+    n_group <- ncol(gdf) - 1
+    gvars <- gdf %>% 
+      names() %>% 
+      setdiff(".rows") 
+  } else {
+    gdf_index <- attr(df, "indices")
+    glables <- attr(df, "labels")
+    n_group <- ncol(glables)
+    gvars <- glables %>% 
+      names() 
+  }
+  
   if (length(vars) == 0) vars <- names(df)
+  
+  vars <- setdiff(vars, gvars)
   
   if (length(vars) == 1 & !tibble::is_tibble(df)) df <- as_tibble(df)
   
   idx_numeric <- find_class(df[, vars], type = "numerical")
+  
+  if (length(idx_numeric) == 0) {
+    message("There is no numeric variable in the data or variable list.\n")
+    return(NULL)
+  }
   
   if (is.null(statistics))
     statistics <- c("mean", "sd", "se_mean", "IQR", "skewness",
@@ -184,24 +205,12 @@ describe_group_impl <- function(df, vars, statistics, quantiles,
   
   suppressWarnings(
     if (utils::packageVersion("dplyr") >= "0.8.0") {
-      gdf <- attr(df, "groups")
-      n_group <- ncol(gdf) - 1
-      gvars <- gdf %>% 
-        names() %>% 
-        setdiff(".rows") 
-      
       statistic <- purrr::map_df(seq(nrow(gdf)), function(x) 
         gdf[x, ] %>% 
           select(-tidyselect::matches("\\.rows")) %>% 
           cbind(num_summarise(.data[gdf$.rows[[x]], ], statistics, quantiles))
       )
     } else {
-      gdf_index <- attr(df, "indices")
-      glables <- attr(df, "labels")
-      n_group <- ncol(glables)
-      gvars <- glables %>% 
-        names() 
-      
       statistic <- purrr::map_df(seq(nrow(glables)), function(x) 
         glables[x, ] %>% 
           cbind(num_summarise(.data[gdf_index[[x]], ], statistics, quantiles))
