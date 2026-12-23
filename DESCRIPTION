@@ -56,7 +56,8 @@ Suggests:
     randomForest,
     RSQLite,
     ranger,
-    stringi
+    stringi,
+    testthat
 Author: Choonghyun Ryu [aut, cre]
 Maintainer: Choonghyun Ryu <choonghyun.ryu@gmail.com>    
 BugReports: https://github.com/choonghyunryu/dlookr/issues
